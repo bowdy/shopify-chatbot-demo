@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shopify AI Chatbot — Demo</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f0f2f5;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .container {
+            width: 420px;
+            max-width: 95vw;
+            height: 640px;
+            max-height: 90vh;
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #5b21b6, #7c3aed);
+            color: #fff;
+            padding: 18px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .header-icon {
+            width: 40px; height: 40px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px;
+        }
+        .header-text h1 { font-size: 16px; font-weight: 600; }
+        .header-text p { font-size: 12px; opacity: 0.85; margin-top: 2px; }
+        .status-dot {
+            width: 8px; height: 8px;
+            background: #34d399;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 4px;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .message {
+            max-width: 85%;
+            padding: 10px 14px;
+            border-radius: 16px;
+            font-size: 14px;
+            line-height: 1.5;
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .message.bot {
+            background: #f3f4f6;
+            color: #1f2937;
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+        }
+        .message.user {
+            background: #7c3aed;
+            color: #fff;
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+        }
+        .message.bot strong { color: #5b21b6; }
+        .typing {
+            align-self: flex-start;
+            padding: 10px 14px;
+            background: #f3f4f6;
+            border-radius: 16px;
+            border-bottom-left-radius: 4px;
+            display: none;
+            gap: 4px;
+            align-items: center;
+        }
+        .typing span {
+            width: 6px; height: 6px;
+            background: #9ca3af;
+            border-radius: 50%;
+            animation: bounce 1.4s infinite;
+        }
+        .typing span:nth-child(2) { animation-delay: 0.2s; }
+        .typing span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes bounce {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-6px); }
+        }
+        .input-area {
+            padding: 12px 16px;
+            border-top: 1px solid #e5e7eb;
+            display: flex;
+            gap: 8px;
+            background: #fff;
+        }
+        .input-area input {
+            flex: 1;
+            padding: 10px 14px;
+            border: 1px solid #d1d5db;
+            border-radius: 24px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .input-area input:focus { border-color: #7c3aed; }
+        .input-area button {
+            width: 40px; height: 40px;
+            background: #7c3aed;
+            color: #fff;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+        .input-area button:hover { background: #6d28d9; }
+        .input-area button:disabled { background: #c4b5fd; cursor: not-allowed; }
+        .input-area button svg { width: 18px; height: 18px; }
+        .quick-actions {
+            padding: 8px 16px 4px;
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .quick-btn {
+            padding: 6px 12px;
+            background: #ede9fe;
+            color: #6d28d9;
+            border: none;
+            border-radius: 16px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .quick-btn:hover { background: #ddd6fe; }
+        .intent-badge {
+            display: inline-block;
+            font-size: 10px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            margin-top: 6px;
+            font-weight: 500;
+        }
+        .intent-badge.product_recommendation { background: #d1fae5; color: #065f46; }
+        .intent-badge.order_tracking { background: #dbeafe; color: #1e40af; }
+        .intent-badge.general_support { background: #fef3c7; color: #92400e; }
+        .powered-by {
+            text-align: center;
+            padding: 8px;
+            font-size: 11px;
+            color: #9ca3af;
+        }
+        .powered-by a { color: #7c3aed; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="header-icon">🛍️</div>
+            <div class="header-text">
+                <h1>Store Assistant</h1>
+                <p><span class="status-dot"></span>Online — AI-powered support</p>
+            </div>
+        </div>
+        <div class="messages" id="messages">
+            <div class="message bot">
+                Hi there! 👋 I'm your store assistant. I can help you with:
+                <br><br>
+                <strong>🔍 Product recommendations</strong> — Tell me what you're looking for
+                <br>
+                <strong>📦 Order tracking</strong> — Give me your order number
+                <br><br>
+                How can I help you today?
+            </div>
+        </div>
+        <div class="typing" id="typing">
+            <span></span><span></span><span></span>
+        </div>
+        <div class="quick-actions">
+            <button class="quick-btn" onclick="sendQuick('What running shoes do you have?')">🏃 Running shoes</button>
+            <button class="quick-btn" onclick="sendQuick('Track order ORD-1234')">📦 Track ORD-1234</button>
+            <button class="quick-btn" onclick="sendQuick('Show me outdoor gear')">🧥 Outdoor gear</button>
+        </div>
+        <div class="input-area">
+            <input type="text" id="input" placeholder="Type a message..." autocomplete="off" />
+            <button id="sendBtn" onclick="sendMessage()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13"/><path d="M22 2L15 22L11 13L2 9L22 2Z"/></svg>
+            </button>
+        </div>
+        <div class="powered-by">
+            Powered by <a href="#">Claude AI</a> + n8n
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "https://bowdy--shopify-chatbot-mvp-chat.modal.run";
+        const AUTH_TOKEN = "d9f795b174d3abf8538b341b77418e49cb27a46102fa3a5f8d37d3c2d5274541";
+        const messagesEl = document.getElementById("messages");
+        const inputEl = document.getElementById("input");
+        const sendBtn = document.getElementById("sendBtn");
+        const typingEl = document.getElementById("typing");
+        let conversationHistory = [];
+
+        inputEl.addEventListener("keydown", e => {
+            if (e.key === "Enter" && !e.shiftKey) sendMessage();
+        });
+
+        function addMessage(text, role, intent) {
+            const div = document.createElement("div");
+            div.className = `message ${role}`;
+            div.innerHTML = text.replace(/\n/g, "<br>");
+            if (intent && role === "bot") {
+                const badge = document.createElement("div");
+                badge.className = `intent-badge ${intent}`;
+                badge.textContent = intent.replace("_", " ");
+                div.appendChild(badge);
+            }
+            messagesEl.appendChild(div);
+            messagesEl.scrollTop = messagesEl.scrollHeight;
+        }
+
+        function sendQuick(text) {
+            inputEl.value = text;
+            sendMessage();
+        }
+
+        async function sendMessage() {
+            const text = inputEl.value.trim();
+            if (!text) return;
+            inputEl.value = "";
+            sendBtn.disabled = true;
+            addMessage(text, "user");
+            conversationHistory.push({ role: "user", content: text });
+            typingEl.style.display = "flex";
+            messagesEl.scrollTop = messagesEl.scrollHeight;
+
+            try {
+                const res = await fetch(API_URL, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": `Bearer ${AUTH_TOKEN}`
+                    },
+                    body: JSON.stringify({
+                        message: text,
+                        customer_id: extractOrderId(text),
+                        conversation_history: conversationHistory.slice(-6)
+                    })
+                });
+
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                conversationHistory.push({ role: "assistant", content: data.reply });
+                typingEl.style.display = "none";
+                addMessage(data.reply, "bot", data.intent);
+            } catch (err) {
+                typingEl.style.display = "none";
+                addMessage("Sorry, I'm having trouble connecting. Please try again in a moment.", "bot");
+            }
+            sendBtn.disabled = false;
+            inputEl.focus();
+        }
+
+        function extractOrderId(text) {
+            const match = text.match(/ORD-\d+/i);
+            return match ? match[0] : null;
+        }
+    </script>
+</body>
+</html>
